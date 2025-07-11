@@ -243,7 +243,7 @@ def detect_video():
     # Return annotated video or frame-by-frame results
 ```
 
-## � **Technical Questions Summary**
+## **Technical Questions Summary**
 
 The project successfully addresses all required technical questions:
 
@@ -253,7 +253,7 @@ The project successfully addresses all required technical questions:
 
 All technical decisions are implemented and validated in the working system.
 
-## �🔧 Installation & Setup
+## Installation & Setup
 
 ### Prerequisites
 - Python 3.8+
