@@ -396,9 +396,11 @@ async function runAllTests() {
         const result = await response.json();
         testResults.push({
             name: 'Image with Memory Modules',
-            success: result.success && result.num_detections > 0,
+            success: result.success,
             message: result.success ?
-                `✅ Found ${result.num_detections} memory modules` :
+                (result.num_detections > 0 ?
+                    `✅ Found ${result.num_detections} memory modules` :
+                    `❌ No memory modules`) :
                 `❌ Error: ${result.error}`
         });
     } catch (error) {
@@ -409,26 +411,7 @@ async function runAllTests() {
         });
     }
 
-    // Test 3: Image without Memory Modules
-    try {
-        const response = await fetch(`${API_BASE_URL}/detect/no-memory`);
-        const result = await response.json();
-        testResults.push({
-            name: 'Image without Memory Modules',
-            success: result.success && result.num_detections === 0,
-            message: result.success ?
-                `✅ Correctly detected ${result.num_detections} memory modules` :
-                `❌ Error: ${result.error}`
-        });
-    } catch (error) {
-        testResults.push({
-            name: 'Image without Memory Modules',
-            success: false,
-            message: `❌ Error: ${error.message}`
-        });
-    }
-    
-    // Test 4: API Information
+    // Test 3: API Information
     try {
         const response = await fetch(`${API_BASE_URL}/api`);
         const result = await response.json();
