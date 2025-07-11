@@ -1,0 +1,346 @@
+// Memory Module Detection QA Interface JavaScript
+
+const API_BASE_URL = 'http://localhost:5001';
+let uploadedFile = null;
+
+// Initialize the application
+document.addEventListener('DOMContentLoaded', function() {
+    initializeApp();
+    setupEventListeners();
+});
+
+function initializeApp() {
+    checkApiStatus();
+    loadApiInfo();
+}
+
+function setupEventListeners() {
+    // File input change
+    document.getElementById('fileInput').addEventListener('change', handleFileSelect);
+    
+    // Drag and drop
+    const uploadArea = document.getElementById('uploadArea');
+    uploadArea.addEventListener('dragover', handleDragOver);
+    uploadArea.addEventListener('dragleave', handleDragLeave);
+    uploadArea.addEventListener('drop', handleDrop);
+    uploadArea.addEventListener('click', () => document.getElementById('fileInput').click());
+    
+    // Confidence slider
+    document.getElementById('confidenceSlider').addEventListener('input', function() {
+        document.getElementById('confidenceValue').textContent = this.value;
+    });
+}
+
+async function checkApiStatus() {
+    const statusElement = document.getElementById('apiStatus');
+    try {
+        const response = await fetch(`${API_BASE_URL}/health`);
+        if (response.ok) {
+            const data = await response.json();
+            statusElement.className = 'status-indicator online';
+            statusElement.innerHTML = '<i class="fas fa-circle"></i> <span>API Online</span>';
+        } else {
+            throw new Error('API not responding');
+        }
+    } catch (error) {
+        statusElement.className = 'status-indicator offline';
+        statusElement.innerHTML = '<i class="fas fa-circle"></i> <span>API Offline</span>';
+    }
+}
+
+async function loadApiInfo() {
+    const apiInfoElement = document.getElementById('apiInfo');
+    try {
+        const response = await fetch(`${API_BASE_URL}/api`);
+        if (response.ok) {
+            const data = await response.json();
+            displayApiInfo(data);
+        } else {
+            throw new Error('Failed to load API info');
+        }
+    } catch (error) {
+        apiInfoElement.innerHTML = '<div class="error">Failed to load API information</div>';
+    }
+}
+
+function displayApiInfo(data) {
+    const apiInfoElement = document.getElementById('apiInfo');
+    apiInfoElement.innerHTML = `
+        <div class="info-item">
+            <h3>API Status</h3>
+            <p>${data.message}</p>
+        </div>
+        <div class="info-item">
+            <h3>Version</h3>
+            <p>${data.version}</p>
+        </div>
+        <div class="info-item">
+            <h3>Model Status</h3>
+            <p>${data.model_loaded ? 'Loaded ✅' : 'Not Loaded ❌'}</p>
+        </div>
+        <div class="info-item">
+            <h3>Supported Formats</h3>
+            <p>${data.supported_formats.join(', ')}</p>
+        </div>
+    `;
+}
+
+function showUploadSection() {
+    document.getElementById('uploadSection').style.display = 'block';
+    document.getElementById('uploadSection').scrollIntoView({ behavior: 'smooth' });
+}
+
+function handleFileSelect(event) {
+    const file = event.target.files[0];
+    if (file) {
+        handleFile(file);
+    }
+}
+
+function handleDragOver(event) {
+    event.preventDefault();
+    event.currentTarget.classList.add('dragover');
+}
+
+function handleDragLeave(event) {
+    event.currentTarget.classList.remove('dragover');
+}
+
+function handleDrop(event) {
+    event.preventDefault();
+    event.currentTarget.classList.remove('dragover');
+    
+    const files = event.dataTransfer.files;
+    if (files.length > 0) {
+        handleFile(files[0]);
+    }
+}
+
+function handleFile(file) {
+    if (!file.type.startsWith('image/')) {
+        alert('Please select an image file');
+        return;
+    }
+    
+    uploadedFile = file;
+    
+    // Show file info
+    const uploadArea = document.getElementById('uploadArea');
+    uploadArea.innerHTML = `
+        <div class="upload-content">
+            <i class="fas fa-check-circle upload-icon" style="color: #28a745;"></i>
+            <p><strong>File selected:</strong> ${file.name}</p>
+            <p class="upload-hint">Size: ${(file.size / 1024 / 1024).toFixed(2)} MB</p>
+        </div>
+    `;
+    
+    // Show controls
+    document.getElementById('uploadControls').style.display = 'block';
+}
+
+async function processUploadedImage() {
+    if (!uploadedFile) {
+        alert('Please select an image first');
+        return;
+    }
+    
+    const confidence = document.getElementById('confidenceSlider').value;
+    showLoading('Processing uploaded image...');
+    
+    try {
+        const formData = new FormData();
+        formData.append('image', uploadedFile);
+        formData.append('confidence', confidence);
+        
+        const response = await fetch(`${API_BASE_URL}/detect`, {
+            method: 'POST',
+            body: formData
+        });
+        
+        const result = await response.json();
+        hideLoading();
+        
+        if (result.success) {
+            displayResults(result, 'Uploaded Image Detection');
+        } else {
+            alert(`Detection failed: ${result.error}`);
+        }
+    } catch (error) {
+        hideLoading();
+        alert(`Error: ${error.message}`);
+    }
+}
+
+async function testHardcodedImage() {
+    showLoading('Testing hardcoded image...');
+    
+    try {
+        const response = await fetch(`${API_BASE_URL}/detect/hardcoded?confidence=0.5`);
+        const result = await response.json();
+        hideLoading();
+        
+        if (result.success) {
+            displayResults(result, 'Hardcoded Image Test');
+        } else {
+            alert(`Test failed: ${result.error}`);
+        }
+    } catch (error) {
+        hideLoading();
+        alert(`Error: ${error.message}`);
+    }
+}
+
+function displayResults(result, title) {
+    const resultsSection = document.getElementById('resultsSection');
+    const resultsContent = document.getElementById('resultsContent');
+    
+    let detectionsHtml = '';
+    if (result.detections && result.detections.length > 0) {
+        detectionsHtml = result.detections.map((detection, index) => `
+            <div class="detection-item">
+                <span>Detection ${index + 1}: ${detection.class_name}</span>
+                <span class="detection-confidence">${(detection.confidence * 100).toFixed(1)}%</span>
+            </div>
+        `).join('');
+    } else {
+        detectionsHtml = '<div class="detection-item">No memory modules detected</div>';
+    }
+    
+    resultsContent.innerHTML = `
+        <div class="result-item">
+            <div class="result-header">
+                <h3>${title}</h3>
+                <span class="badge">${new Date().toLocaleTimeString()}</span>
+            </div>
+            
+            <div class="result-stats">
+                <div class="stat-item">
+                    <div class="stat-value">${result.num_detections}</div>
+                    <div class="stat-label">Detections</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-value">${(result.confidence_threshold * 100).toFixed(0)}%</div>
+                    <div class="stat-label">Confidence</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-value">${result.success ? 'Success' : 'Failed'}</div>
+                    <div class="stat-label">Status</div>
+                </div>
+            </div>
+            
+            <div class="detection-list">
+                <h4>Detected Memory Modules:</h4>
+                ${detectionsHtml}
+            </div>
+            
+            ${result.annotated_image ? `
+                <div class="image-container">
+                    <h4>Annotated Image:</h4>
+                    <img src="data:image/png;base64,${result.annotated_image}" 
+                         alt="Annotated Result" class="result-image">
+                </div>
+            ` : ''}
+        </div>
+    `;
+    
+    resultsSection.style.display = 'block';
+    resultsSection.scrollIntoView({ behavior: 'smooth' });
+}
+
+async function runAllTests() {
+    showLoading('Running comprehensive tests...');
+    const testResults = [];
+    
+    // Test 1: API Health
+    try {
+        const response = await fetch(`${API_BASE_URL}/health`);
+        const result = await response.json();
+        testResults.push({
+            name: 'API Health Check',
+            success: response.ok && result.status === 'healthy',
+            message: response.ok ? 'API is healthy' : 'API health check failed'
+        });
+    } catch (error) {
+        testResults.push({
+            name: 'API Health Check',
+            success: false,
+            message: `Error: ${error.message}`
+        });
+    }
+    
+    // Test 2: Hardcoded Image
+    try {
+        const response = await fetch(`${API_BASE_URL}/detect/hardcoded`);
+        const result = await response.json();
+        testResults.push({
+            name: 'Hardcoded Image Detection',
+            success: result.success,
+            message: result.success ? 
+                `Found ${result.num_detections} memory modules` : 
+                `Error: ${result.error}`
+        });
+    } catch (error) {
+        testResults.push({
+            name: 'Hardcoded Image Detection',
+            success: false,
+            message: `Error: ${error.message}`
+        });
+    }
+    
+    // Test 3: API Information
+    try {
+        const response = await fetch(`${API_BASE_URL}/api`);
+        const result = await response.json();
+        testResults.push({
+            name: 'API Information',
+            success: response.ok && result.message,
+            message: response.ok ? 'API info loaded successfully' : 'Failed to load API info'
+        });
+    } catch (error) {
+        testResults.push({
+            name: 'API Information',
+            success: false,
+            message: `Error: ${error.message}`
+        });
+    }
+    
+    hideLoading();
+    displayTestResults(testResults);
+}
+
+function displayTestResults(testResults) {
+    const testResultsSection = document.getElementById('testResultsSection');
+    const testResultsContent = document.getElementById('testResults');
+    
+    const successCount = testResults.filter(test => test.success).length;
+    const totalTests = testResults.length;
+    
+    const testsHtml = testResults.map(test => `
+        <div class="test-item ${test.success ? 'success' : 'error'}">
+            <h3>
+                <i class="fas ${test.success ? 'fa-check-circle' : 'fa-times-circle'}"></i>
+                ${test.name}
+            </h3>
+            <p>${test.message}</p>
+        </div>
+    `).join('');
+    
+    testResultsContent.innerHTML = `
+        <div class="test-summary">
+            <h3>Test Summary: ${successCount}/${totalTests} tests passed</h3>
+        </div>
+        ${testsHtml}
+    `;
+    
+    testResultsSection.style.display = 'block';
+    testResultsSection.scrollIntoView({ behavior: 'smooth' });
+}
+
+function showLoading(message) {
+    document.getElementById('loadingText').textContent = message;
+    document.getElementById('loadingOverlay').style.display = 'flex';
+}
+
+function hideLoading() {
+    document.getElementById('loadingOverlay').style.display = 'none';
+}
