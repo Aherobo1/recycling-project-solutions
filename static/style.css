@@ -186,22 +186,18 @@ header p {
     border-radius: 8px;
 }
 
-.confidence-control {
+.confidence-info {
     margin-bottom: 15px;
+    padding: 10px;
+    background: #e8f5e8;
+    border-radius: 6px;
+    border-left: 4px solid #28a745;
 }
 
-.confidence-control label {
-    display: block;
-    margin-bottom: 8px;
-    font-weight: 500;
-}
-
-.confidence-control input[type="range"] {
-    width: 100%;
-    height: 6px;
-    border-radius: 3px;
-    background: #ddd;
-    outline: none;
+.confidence-info p {
+    margin: 0;
+    color: #155724;
+    font-size: 0.9rem;
 }
 
 .results-content {

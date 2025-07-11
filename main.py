@@ -149,8 +149,8 @@ def detect_memory_modules():
                 'success': False
             }), 400
         
-        # Get confidence threshold from form data
-        conf_threshold = float(request.form.get('confidence', 0.5))
+        # Get confidence threshold from form data (default 80%)
+        conf_threshold = float(request.form.get('confidence', 0.8))
         
         # Save uploaded file temporarily
         filename = secure_filename(file.filename)
@@ -219,8 +219,8 @@ def detect_hardcoded_image():
                 'success': False
             }), 404
         
-        # Get confidence threshold from query parameters
-        conf_threshold = float(request.args.get('confidence', 0.5))
+        # Get confidence threshold from query parameters (default 80%)
+        conf_threshold = float(request.args.get('confidence', 0.8))
         
         # Run detection
         detections, annotated_image = detector.detect(
@@ -283,8 +283,8 @@ def detect_base64_image():
                 'success': False
             }), 400
         
-        # Get confidence threshold
-        conf_threshold = float(data.get('confidence', 0.5))
+        # Get confidence threshold (default 80%)
+        conf_threshold = float(data.get('confidence', 0.8))
         
         # Decode base64 image
         try:
