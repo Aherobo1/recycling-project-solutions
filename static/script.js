@@ -185,6 +185,12 @@ function handleFile(file) {
 
     uploadedFile = file;
 
+    // Hide test results when new image is uploaded
+    const testResultsSection = document.getElementById('testResultsSection');
+    if (testResultsSection) {
+        testResultsSection.style.display = 'none';
+    }
+
     // Show file info with change file option
     const uploadArea = document.getElementById('uploadArea');
     uploadArea.innerHTML = `
@@ -230,6 +236,12 @@ function resetFileUpload() {
 
     // Hide results if showing
     document.getElementById('resultsSection').style.display = 'none';
+
+    // Hide test results when file is reset
+    const testResultsSection = document.getElementById('testResultsSection');
+    if (testResultsSection) {
+        testResultsSection.style.display = 'none';
+    }
 
     // Reinitialize the upload area with fresh event listeners
     initializeUploadArea();
@@ -316,18 +328,6 @@ function displayResults(result, title) {
     const resultsSection = document.getElementById('resultsSection');
     const resultsContent = document.getElementById('resultsContent');
 
-    // Create smart summary message
-    let summaryMessage = '';
-    if (result.success) {
-        if (result.num_detections > 0) {
-            summaryMessage = `<div class="summary-message success">✅ Found ${result.num_detections} memory modules</div>`;
-        } else {
-            summaryMessage = `<div class="summary-message no-memory">❌ No memory modules</div>`;
-        }
-    } else {
-        summaryMessage = `<div class="summary-message error">❌ Error: ${result.error}</div>`;
-    }
-
     let detectionsHtml = '';
     if (result.detections && result.detections.length > 0) {
         detectionsHtml = result.detections.map((detection, index) => `
@@ -346,8 +346,6 @@ function displayResults(result, title) {
                 <h3>${title}</h3>
                 <span class="badge">${new Date().toLocaleTimeString()}</span>
             </div>
-
-            ${summaryMessage}
 
             <div class="result-stats">
                 <div class="stat-item">
