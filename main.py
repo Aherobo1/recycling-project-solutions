@@ -37,7 +37,7 @@ MODEL_PATH = 'runs/detect/memory_module_detection/weights/best.pt'
 detector = MemoryModuleDetector(MODEL_PATH)
 
 # Hardcoded test image path
-HARDCODED_IMAGE_PATH = 'training/no_memory/out1.png'
+HARDCODED_IMAGE_PATH = 'training/memory/out1.png'
 
 def allowed_file(filename):
     """Check if file extension is allowed."""

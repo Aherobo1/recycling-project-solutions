@@ -2,6 +2,7 @@
 
 const API_BASE_URL = 'http://localhost:5002';
 let uploadedFile = null;
+let lastDetectionResult = null;
 
 // Initialize the application
 document.addEventListener('DOMContentLoaded', function() {
@@ -210,6 +211,7 @@ function handleFile(file) {
 
 function resetFileUpload() {
     uploadedFile = null;
+    lastDetectionResult = null; // Reset last detection result
 
     // Reset upload area HTML
     const uploadArea = document.getElementById('uploadArea');
@@ -272,6 +274,8 @@ async function processUploadedImage() {
         hideLoading();
 
         if (result.success) {
+            // Store the last detection result for Run All Tests
+            lastDetectionResult = result;
             displayResults(result, 'Uploaded Image Detection');
             // Add option to upload another file
             addUploadAnotherOption();
@@ -313,6 +317,8 @@ async function testHardcodedImage() {
         hideLoading();
 
         if (result.success) {
+            // Store the last detection result for Run All Tests
+            lastDetectionResult = result;
             displayResults(result, 'Hardcoded Image Test');
         } else {
             alert(`Test failed: ${result.error}`);
@@ -402,25 +408,40 @@ async function runAllTests() {
         });
     }
     
-    // Test 2: Image with Memory Modules
-    try {
-        const response = await fetch(`${API_BASE_URL}/detect/hardcoded`);
-        const result = await response.json();
+    // Test 2: Image with Memory Modules (use last detection result if available)
+    if (lastDetectionResult) {
+        // Use the last detection result from uploaded/tested image
         testResults.push({
             name: 'Image with Memory Modules',
-            success: result.success,
-            message: result.success ?
-                (result.num_detections > 0 ?
-                    `✅ Found ${result.num_detections} memory modules` :
+            success: lastDetectionResult.success,
+            message: lastDetectionResult.success ?
+                (lastDetectionResult.num_detections > 0 ?
+                    `✅ Found ${lastDetectionResult.num_detections} memory modules` :
                     `❌ No memory modules`) :
-                `❌ Error: ${result.error}`
+                `❌ Error: ${lastDetectionResult.error}`
         });
-    } catch (error) {
-        testResults.push({
-            name: 'Image with Memory Modules',
-            success: false,
-            message: `❌ Error: ${error.message}`
-        });
+    } else {
+        // Fallback to hardcoded test if no previous detection
+        try {
+            const response = await fetch(`${API_BASE_URL}/detect/hardcoded`);
+            const result = await response.json();
+            lastDetectionResult = result; // Store for future use
+            testResults.push({
+                name: 'Image with Memory Modules',
+                success: result.success,
+                message: result.success ?
+                    (result.num_detections > 0 ?
+                        `✅ Found ${result.num_detections} memory modules` :
+                        `❌ No memory modules`) :
+                    `❌ Error: ${result.error}`
+            });
+        } catch (error) {
+            testResults.push({
+                name: 'Image with Memory Modules',
+                success: false,
+                message: `❌ Error: ${error.message}`
+            });
+        }
     }
 
     // Test 3: API Information
