@@ -36,11 +36,24 @@ class MemoryModuleDetector:
     def load_model(self):
         """Load the trained YOLOv8 model."""
         try:
-            self.model = YOLO(self.model_path)
+            # Fix for PyTorch 2.6+ weights_only issue
+            import torch
+            # Use weights_only=False for compatibility
+            with torch.serialization.safe_globals(['ultralytics.nn.tasks.DetectionModel']):
+                self.model = YOLO(self.model_path)
             print(f"Model loaded successfully from {self.model_path}")
         except Exception as e:
-            print(f"Error loading model: {e}")
-            self.model = None
+            try:
+                # Fallback: try loading with weights_only=False
+                import torch
+                original_load = torch.load
+                torch.load = lambda *args, **kwargs: original_load(*args, **kwargs, weights_only=False)
+                self.model = YOLO(self.model_path)
+                torch.load = original_load
+                print(f"Model loaded successfully from {self.model_path} (fallback method)")
+            except Exception as e2:
+                print(f"Error loading model: {e2}")
+                self.model = None
     
     def detect(self, image_path, conf_threshold=0.5, iou_threshold=0.45):
         """
