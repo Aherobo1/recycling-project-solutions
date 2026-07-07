@@ -1,4 +1,4 @@
-# DS Task Recycling Project
+# Recycling Project
 
 This project is a Flask API that processes images of motherboards to detect memory modules. It uses computer vision to identify and draw bounding boxes around memory modules present in the input images.
 
